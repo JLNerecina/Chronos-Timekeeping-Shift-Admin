@@ -1,0 +1,6 @@
+{
+  "name": "Chronos Timekeeping & Shift Admin",
+  "description": "Administrative multi-department schedule management, real-time timekeeping analytics, automated shift reminders, and payroll integration.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

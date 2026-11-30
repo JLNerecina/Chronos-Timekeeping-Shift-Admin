@@ -1,0 +1,369 @@
+{
+  "entities": {
+    "Admin": {
+      "title": "Admin",
+      "description": "Administrator profile granting elevated access to timekeeping and scheduling systems.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "description": "Admin email address.",
+          "maxLength": 128
+        },
+        "role": {
+          "type": "string",
+          "description": "System role level.",
+          "enum": ["superadmin", "scheduler", "payroll_admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when admin access was granted."
+        }
+      },
+      "required": ["email", "role"]
+    },
+    "Department": {
+      "title": "Department",
+      "description": "Organizational department with staffing targets and operating schedule guidelines.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Department name.",
+          "maxLength": 100
+        },
+        "code": {
+          "type": "string",
+          "description": "Department code (e.g. ICU, LOG, ENG).",
+          "maxLength": 20
+        },
+        "color": {
+          "type": "string",
+          "description": "Hex color code or theme tag.",
+          "maxLength": 30
+        },
+        "targetStaffing": {
+          "type": "number",
+          "description": "Target headcount on duty."
+        },
+        "hourlyBudget": {
+          "type": "number",
+          "description": "Budgeted hourly rate or department cost cap."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Creation timestamp."
+        }
+      },
+      "required": ["name", "code"]
+    },
+    "Employee": {
+      "title": "Employee",
+      "description": "Employee profile including department affiliation, hourly wage, and scheduled shifts.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Full legal name.",
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "description": "Corporate or contact email.",
+          "maxLength": 120
+        },
+        "departmentId": {
+          "type": "string",
+          "description": "Reference ID to department.",
+          "maxLength": 128
+        },
+        "role": {
+          "type": "string",
+          "description": "Job title or position.",
+          "maxLength": 100
+        },
+        "hourlyRate": {
+          "type": "number",
+          "description": "Base hourly compensation rate in USD."
+        },
+        "employmentType": {
+          "type": "string",
+          "description": "Full-time, Part-time, Contractor, or Per Diem.",
+          "enum": ["Full-Time", "Part-Time", "Contract", "Per-Diem"]
+        },
+        "phone": {
+          "type": "string",
+          "description": "Contact phone for automated shift notifications.",
+          "maxLength": 30
+        },
+        "status": {
+          "type": "string",
+          "description": "Employment status.",
+          "enum": ["Active", "On Leave", "Suspended"]
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Record creation ISO timestamp."
+        }
+      },
+      "required": ["name", "email", "departmentId", "hourlyRate"]
+    },
+    "Shift": {
+      "title": "Shift",
+      "description": "Scheduled work shift for an employee with department, start/end windows, and recurrence.",
+      "type": "object",
+      "properties": {
+        "employeeId": {
+          "type": "string",
+          "description": "ID of employee assigned to this shift.",
+          "maxLength": 128
+        },
+        "departmentId": {
+          "type": "string",
+          "description": "Department where the shift occurs.",
+          "maxLength": 128
+        },
+        "startTime": {
+          "type": "string",
+          "description": "ISO start datetime string."
+        },
+        "endTime": {
+          "type": "string",
+          "description": "ISO end datetime string."
+        },
+        "shiftType": {
+          "type": "string",
+          "description": "Classification of shift.",
+          "enum": ["Morning", "Afternoon", "Graveyard", "Split", "On-Call", "Weekend Surge"]
+        },
+        "status": {
+          "type": "string",
+          "description": "Shift lifecycle state.",
+          "enum": ["Scheduled", "In-Progress", "Completed", "Cancelled", "Swap-Requested"]
+        },
+        "breakDurationMinutes": {
+          "type": "number",
+          "description": "Allocated unpaid or paid break minutes."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Operational notes or special shift requirements.",
+          "maxLength": 500
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "UID of administrator who scheduled this shift.",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Creation timestamp."
+        }
+      },
+      "required": ["employeeId", "departmentId", "startTime", "endTime", "shiftType"]
+    },
+    "TimeLog": {
+      "title": "TimeLog",
+      "description": "Actual punch time log recording clock-in, clock-out, breaks, and variance calculations.",
+      "type": "object",
+      "properties": {
+        "employeeId": {
+          "type": "string",
+          "description": "Employee ID whose time is logged.",
+          "maxLength": 128
+        },
+        "shiftId": {
+          "type": "string",
+          "description": "Associated scheduled shift ID, if any.",
+          "maxLength": 128
+        },
+        "departmentId": {
+          "type": "string",
+          "description": "Department where work was performed.",
+          "maxLength": 128
+        },
+        "clockIn": {
+          "type": "string",
+          "description": "ISO timestamp for clock in."
+        },
+        "clockOut": {
+          "type": "string",
+          "description": "ISO timestamp for clock out, or empty if ongoing.",
+          "maxLength": 50
+        },
+        "totalMinutes": {
+          "type": "number",
+          "description": "Total elapsed working minutes (excluding unpaid breaks)."
+        },
+        "regularMinutes": {
+          "type": "number",
+          "description": "Standard hours up to 8h/day or 40h/week converted to minutes."
+        },
+        "overtimeMinutes": {
+          "type": "number",
+          "description": "Overtime minutes worked (1.5x rate)."
+        },
+        "status": {
+          "type": "string",
+          "description": "Approval status of the time record.",
+          "enum": ["Ongoing", "Submitted", "Approved", "Flagged", "Rejected"]
+        },
+        "supervisorNotes": {
+          "type": "string",
+          "description": "Administrative notes or correction explanations.",
+          "maxLength": 500
+        },
+        "approvedBy": {
+          "type": "string",
+          "description": "UID of supervisor who signed off on the timecard.",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Last update timestamp."
+        }
+      },
+      "required": ["employeeId", "departmentId", "clockIn", "status"]
+    },
+    "ShiftReminder": {
+      "title": "ShiftReminder",
+      "description": "Automated reminder message scheduled and queued for shift alerts and attendance warnings.",
+      "type": "object",
+      "properties": {
+        "shiftId": {
+          "type": "string",
+          "description": "Target shift ID.",
+          "maxLength": 128
+        },
+        "employeeId": {
+          "type": "string",
+          "description": "Target employee recipient ID.",
+          "maxLength": 128
+        },
+        "reminderType": {
+          "type": "string",
+          "description": "Trigger category.",
+          "enum": ["24h-Prior", "2h-Prior", "15m-Checkin", "Late-Warning", "Overtime-Alert", "Shift-Swap"]
+        },
+        "channel": {
+          "type": "string",
+          "description": "Delivery channel.",
+          "enum": ["SMS", "Email", "Push", "Slack"]
+        },
+        "status": {
+          "type": "string",
+          "description": "Dispatch state.",
+          "enum": ["Scheduled", "Sent", "Failed", "Acknowledged"]
+        },
+        "message": {
+          "type": "string",
+          "description": "Rendered reminder message content.",
+          "maxLength": 500
+        },
+        "scheduledTime": {
+          "type": "string",
+          "description": "ISO timestamp when notification should trigger."
+        },
+        "sentAt": {
+          "type": "string",
+          "description": "ISO timestamp when notification was dispatched.",
+          "maxLength": 50
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Creation timestamp."
+        }
+      },
+      "required": ["shiftId", "employeeId", "reminderType", "channel", "message", "scheduledTime"]
+    },
+    "PayrollRun": {
+      "title": "PayrollRun",
+      "description": "Processed payroll period batch prepared for export to ADP, Gusto, QuickBooks, or Paychex.",
+      "type": "object",
+      "properties": {
+        "periodStart": {
+          "type": "string",
+          "description": "Pay period start date (YYYY-MM-DD)."
+        },
+        "periodEnd": {
+          "type": "string",
+          "description": "Pay period end date (YYYY-MM-DD)."
+        },
+        "totalEmployees": {
+          "type": "number",
+          "description": "Count of employees included in batch."
+        },
+        "totalHours": {
+          "type": "number",
+          "description": "Aggregate hours worked."
+        },
+        "totalRegularHours": {
+          "type": "number",
+          "description": "Aggregate regular hours."
+        },
+        "totalOvertimeHours": {
+          "type": "number",
+          "description": "Aggregate overtime hours."
+        },
+        "totalGrossPay": {
+          "type": "number",
+          "description": "Calculated total gross pay in USD."
+        },
+        "exportFormat": {
+          "type": "string",
+          "description": "Target payroll integration software format.",
+          "enum": ["ADP-Workforce-Now", "Gusto", "QuickBooks-Payroll", "Paychex-Flex", "Universal-CSV"]
+        },
+        "status": {
+          "type": "string",
+          "description": "Run status.",
+          "enum": ["Draft", "Validated", "Exported", "Synced"]
+        },
+        "generatedBy": {
+          "type": "string",
+          "description": "Administrator UID who generated run.",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO generation timestamp."
+        }
+      },
+      "required": ["periodStart", "periodEnd", "exportFormat", "status"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": "Admin",
+      "description": "Admin access control records."
+    },
+    "/departments/{deptId}": {
+      "schema": "Department",
+      "description": "Organization departments with staffing targets and budgets."
+    },
+    "/employees/{employeeId}": {
+      "schema": "Employee",
+      "description": "Employee directory and wage information."
+    },
+    "/shifts/{shiftId}": {
+      "schema": "Shift",
+      "description": "Master shift schedule across departments."
+    },
+    "/timelogs/{timeLogId}": {
+      "schema": "TimeLog",
+      "description": "Actual clock in/out punches and audited hours."
+    },
+    "/shiftReminders/{reminderId}": {
+      "schema": "ShiftReminder",
+      "description": "Automated reminder queue and dispatch log."
+    },
+    "/payrollRuns/{runId}": {
+      "schema": "PayrollRun",
+      "description": "Audited payroll batches for external accounting export."
+    }
+  }
+}

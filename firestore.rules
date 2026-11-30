@@ -1,0 +1,86 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global deny-by-default safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Role-based access control with bootstrap email support
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email == "johnlian.nerecina@neu.edu.ph" && request.auth.token.email_verified == true)
+      );
+    }
+
+    // Admin profiles
+    match /admins/{adminId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin() && isValidId(adminId);
+    }
+
+    // Departments
+    match /departments/{deptId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isAdmin() && isValidId(deptId);
+    }
+
+    // Employees Directory
+    match /employees/{employeeId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isAdmin() && isValidId(employeeId);
+    }
+
+    // Shift Schedule
+    match /shifts/{shiftId} {
+      allow read: if isSignedIn();
+      allow create, delete: if isAdmin() && isValidId(shiftId);
+      allow update: if isValidId(shiftId) && (
+        isAdmin() || 
+        (isSignedIn() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes']))
+      );
+    }
+
+    // Actual Time Logs / Punches
+    match /timelogs/{timeLogId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(timeLogId) && (
+        isAdmin() || incoming().employeeId == request.auth.uid
+      );
+      allow update: if isSignedIn() && isValidId(timeLogId) && (
+        isAdmin() || (existing().employeeId == request.auth.uid && incoming().employeeId == existing().employeeId)
+      );
+      allow delete: if isAdmin() && isValidId(timeLogId);
+    }
+
+    // Automated Shift Reminders Queue
+    match /shiftReminders/{reminderId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(reminderId);
+      allow delete: if isAdmin() && isValidId(reminderId);
+    }
+
+    // Payroll Batches & Export Runs
+    match /payrollRuns/{runId} {
+      allow read, write: if isAdmin() && isValidId(runId);
+    }
+  }
+}
